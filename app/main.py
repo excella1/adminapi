@@ -70,7 +70,10 @@ def sante():
 
     response_model=list[Conteneur],
 
-    dependencies=[Depends(exiger_token)]
+    dependencies=[Depends(exiger_token)],
+        responses={
+        401: {"description": "Authentification requise"}
+    }
 
 )
 
@@ -122,8 +125,11 @@ def lister():
 
     response_model=Conteneur,
 
-    dependencies=[Depends(exiger_token)]
-
+    dependencies=[Depends(exiger_token)],
+    responses={
+        401: {"description": "Authentification requise"},
+        404: {"description": "Conteneur inconnu ou non géré"},
+    }
 )
 
 def lire(identifiant: str):
@@ -188,7 +194,12 @@ def lire(identifiant: str):
 
     response_model=Conteneur,
 
-    dependencies=[Depends(exiger_admin)]
+    dependencies=[Depends(exiger_admin)],
+    responses={
+        401: {"description": "Authentification requise"},
+        403: {"description": "Accès interdit"},
+        409: {"description": "Conflit avec l'état actuel"}
+    }
 
 )
 
@@ -253,7 +264,13 @@ def creer(demande: ConteneurACreer):
 
     response_model=Conteneur,
 
-    dependencies=[Depends(exiger_admin)]
+    dependencies=[Depends(exiger_admin)],
+        responses={
+        401: {"description": "Authentification requise"},
+        403: {"description": "Accès interdit"},
+        404: {"description": "Conteneur inconnu ou non géré"},
+        409: {"description": "Conflit avec l'état actuel"}
+    }
 
 )
 
@@ -305,7 +322,13 @@ def arreter(identifiant: str):
 
     response_model=Conteneur,
 
-    dependencies=[Depends(exiger_admin)]
+    dependencies=[Depends(exiger_admin)],
+        responses={
+        401: {"description": "Authentification requise"},
+        403: {"description": "Accès interdit"},
+        404: {"description": "Conteneur inconnu ou non géré"},
+        409: {"description": "Conflit avec l'état actuel"}
+    }
 
 )
 
@@ -355,7 +378,12 @@ def demarrer(identifiant: str):
 
     status_code=204,
 
-    dependencies=[Depends(exiger_admin)]
+    dependencies=[Depends(exiger_admin)],
+        responses={
+        401: {"description": "Authentification requise"},
+        403: {"description": "Accès interdit"},
+        404: {"description": "Conteneur inconnu ou non géré"}
+    }
 
 )
 
@@ -384,7 +412,11 @@ def supprimer(identifiant: str):
 
     summary="Reçoit une alerte et redémarre le conteneur visé",
 
-    status_code=202
+    status_code=202,
+        responses={
+        401: {"description": "Secret de webhook absent ou faux"},
+        404: {"description": "Conteneur inconnu ou non géré"}
+    }
 
 )
 
