@@ -3,6 +3,7 @@ import os
 import requests
 from typing import Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 from app.securite import exiger_token, exiger_admin
 # Il n'existe pas de transaction entre Docker et NetBox.
@@ -55,6 +56,7 @@ DOCKER_API_URL = os.environ.get(
 )
 
 SECRET_WEBHOOK = os.environ["WEBHOOK_SECRET"]
+remediations = 0
 
 @app.get("/health", summary="Vérifie que l'API répond")
 
@@ -427,6 +429,7 @@ def recevoir_alerte(
     x_webhook_secret: str | None = Header(default=None)
 
 ):
+    global remediations 
 
     if x_webhook_secret != SECRET_WEBHOOK:
 
@@ -453,5 +456,24 @@ def recevoir_alerte(
         reponse.raise_for_status()
 
         changer_statut(actuel["name"], "active")
+        remediations += 1 
 
     return lire(alerte.container)
+
+@app.get(
+    "/metrics",
+    summary="Métriques au format Prometheus",
+    response_class=PlainTextResponse
+)
+def metriques():
+    conteneurs = lister()
+    demarres = sum(1 for c in conteneurs if c["state"] == "running")
+    arretes = sum(1 for c in conteneurs if c["state"] == "exited")
+    return f"""# HELP adminapi_containers Nombre de conteneurs gérés, par état.
+# TYPE adminapi_containers gauge
+adminapi_containers{{state="running"}} {demarres}
+adminapi_containers{{state="exited"}} {arretes}
+# HELP adminapi_remediations_total Redémarrages déclenchés par une alerte.
+# TYPE adminapi_remediations_total counter
+adminapi_remediations_total {remediations}
+"""
